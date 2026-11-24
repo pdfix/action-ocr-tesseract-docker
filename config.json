@@ -41,6 +41,10 @@
                     "value": "eng",
                     "set": [
                         {
+                            "desc": "Document language (English when the PDF has no document language)",
+                            "value": ""
+                        },
+                        {
                             "desc": "Afrikaans",
                             "value": "afr"
                         },

@@ -1,3 +1,4 @@
+import logging
 import os
 import tempfile
 import uuid
@@ -17,6 +18,7 @@ from pdfixsdk import (
 )
 
 from exceptions import PdfixFailedToOcrException
+from logger import get_logger
 from utils_sdk import (
     pdf_matrix_rotate,
     pdf_matrix_scale,
@@ -24,6 +26,8 @@ from utils_sdk import (
     pi,
     translate_iso_to_tesseract,
 )
+
+logger: logging.Logger = get_logger("app_logger")
 
 
 class OcrBase:
@@ -66,11 +70,15 @@ class OcrBase:
         Returns:
             Tesseract language identifier.
         """
-        lang: str = self.lang
-        if lang == "":
-            pdf_lang = translate_iso_to_tesseract(doc.GetLang())
-            lang = "eng" if pdf_lang is None else pdf_lang
-        return lang
+        if self.lang:
+            return self.lang
+        document_lang: str = doc.GetLang()
+        pdf_lang: Optional[str] = translate_iso_to_tesseract(document_lang)
+        if pdf_lang is None:
+            logger.info(f"Document language '{document_lang}' is not known, using English")
+            return "eng"
+        logger.info(f"Using document language '{document_lang}'")
+        return pdf_lang
 
     def _place_ocr_form(self, pdfix: Pdfix, doc: PdfDoc, page: PdfPage, temp_pdf_page: bytes) -> None:
         """
