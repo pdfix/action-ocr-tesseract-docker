@@ -1,7 +1,7 @@
 import logging
-import tempfile
+import os
 from pathlib import Path
-from typing import BinaryIO, Optional, cast
+from typing import Optional
 
 import pytesseract
 from pdfixsdk import (
@@ -127,16 +127,21 @@ class OcrContent(OcrBase):
                             self._set_hit_render_flags(doc, page, hits)
 
                             try:
-                                with tempfile.NamedTemporaryFile() as tmp:
-                                    render_page(pdfix, page, self.zoom, cast(BinaryIO, tmp.file))
+                                # Rendered page is kept in the working folder during OCR, like images in other actions
+                                image_path: str = f"ocr_page_{page_index + 1}.jpg"
+                                try:
+                                    render_page(pdfix, page, self.zoom, image_path)
                                     progress_bar.update(render_step_units)
 
                                     temp_pdf_page = pytesseract.image_to_pdf_or_hocr(
-                                        f"{tmp.name}.jpg",
+                                        image_path,
                                         extension="pdf",
                                         lang=lang,
                                     )
                                     progress_bar.update(ocr_step_units)
+                                finally:
+                                    if os.path.exists(image_path):
+                                        os.remove(image_path)
 
                                 self._place_ocr_form(pdfix, doc, page, temp_pdf_page)
                                 progress_bar.update(xobject_step_units)

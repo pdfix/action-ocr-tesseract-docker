@@ -2,6 +2,7 @@ import logging
 import os
 import tempfile
 import uuid
+from pathlib import Path
 from typing import Any, Optional
 
 from pdfixsdk import (
@@ -110,7 +111,7 @@ class OcrBase:
         Returns:
             Tuple of (form XObject stream, Tesseract page crop box).
         """
-        temp_path: str = f"{tempfile.gettempdir()}{str(uuid.uuid4())}.pdf"
+        temp_path: str = Path(tempfile.gettempdir()).joinpath(f"{uuid.uuid4()}.pdf").as_posix()
         with open(temp_path, "w+b") as f:
             f.write(temp_pdf_page)
 

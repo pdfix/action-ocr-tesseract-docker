@@ -1,4 +1,4 @@
-from typing import BinaryIO, Optional
+from typing import Optional
 
 from pdfixsdk import (
     PdfImageParams,
@@ -17,18 +17,15 @@ from pdfixsdk import (
 from exceptions import PdfixFailedToRenderException
 
 
-def render_page(pdfix: Pdfix, page: PdfPage, zoom: float, temporary_file: BinaryIO) -> None:
+def render_page(pdfix: Pdfix, page: PdfPage, zoom: float, image_path: str) -> None:
     """
-    Render a PDF page into a temporary file, which is then used for OCR.
+    Render a PDF page into a JPG image, which is then used for OCR.
 
     Args:
         pdfix (Pdfix): The Pdfix SDK object.
         page (PdfPage): The PDF page to be processed for OCR.
         zoom (float): Zoom level for rendering the page.
-        temporary_file (BinaryIO): Temporary file for saving image.
-
-    Returns:
-        Raw PDF bytes (OCR page).
+        image_path (str): Path where the JPG image is saved.
     """
     page_view: Optional[PdfPageView] = page.AcquirePageView(zoom, kRotate0)
     if page_view is None:
@@ -54,8 +51,7 @@ def render_page(pdfix: Pdfix, page: PdfPage, zoom: float, temporary_file: Binary
                 raise PdfixFailedToRenderException(pdfix, "Unable to draw content")
 
             # Save image to file
-            file_path: str = f"{temporary_file.name}.jpg"
-            file_stream: Optional[PsFileStream] = pdfix.CreateFileStream(file_path, kPsTruncate)
+            file_stream: Optional[PsFileStream] = pdfix.CreateFileStream(image_path, kPsTruncate)
             if file_stream is None:
                 raise PdfixFailedToRenderException(pdfix, "Unable to create file stream")
 
