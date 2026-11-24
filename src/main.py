@@ -16,6 +16,7 @@ from exceptions import (
     ArgumentInputNotPdfException,
     ArgumentOutputFolderNotExistsException,
     ArgumentOutputNotPdfException,
+    ArgumentZoomException,
     ExpectedException,
     InvalidRegexOrTemplateException,
 )
@@ -64,6 +65,10 @@ def set_arguments(
                     type=str,
                     default="",
                     help="Path to JSON file with filled parameters. Without it all page content is OCR-ed.",
+                )
+            case "zoom":
+                parser.add_argument(
+                    "--zoom", type=float, default=2.0, help="Zoom level for the PDF page rendering (default: 2.0)."
                 )
 
 
@@ -115,6 +120,17 @@ def check_input_file(input_path: str) -> None:
         raise ArgumentInputNotPdfException(input_path)
 
 
+def check_zoom(zoom: float) -> None:
+    """
+    Check the rendering zoom level.
+
+    Args:
+        zoom (float): Zoom level for rendering the page.
+    """
+    if zoom < 1.0 or zoom > 4.0:
+        raise ArgumentZoomException()
+
+
 def resolve_object_types(params_path: str) -> Any:
     """
     Resolve the page object filter from --params, or select all page objects.
@@ -137,17 +153,16 @@ def resolve_object_types(params_path: str) -> Any:
 
 
 def run_ocr_subcommand(args) -> None:
-    zoom: float = 2.0
-
     check_output_file(args.output)
     check_input_file(args.input)
+    check_zoom(args.zoom)
     object_types: Any = resolve_object_types(args.params)
 
     # Filter selecting every page object is a no-op: skip content enumeration (fast for heavy pages)
     if selects_all_page_objects(object_types):
-        ocr_file(args.input, args.output, args.name, args.key, args.lang, zoom)
+        ocr_file(args.input, args.output, args.name, args.key, args.lang, args.zoom)
     elif isinstance(object_types, str):
-        ocr_content_file(args.input, args.output, args.name, args.key, args.lang, zoom, object_types)
+        ocr_content_file(args.input, args.output, args.name, args.key, args.lang, args.zoom, object_types)
     else:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json") as template_file:
             with open(template_file.name, "w", encoding="utf-8") as template_file_write:
@@ -158,7 +173,7 @@ def run_ocr_subcommand(args) -> None:
                 args.name,
                 args.key,
                 args.lang,
-                zoom,
+                args.zoom,
                 Path(template_file.name),
             )
 
@@ -228,7 +243,9 @@ def main() -> None:  # noqa: D103
         "ocr",
         help="Run OCR in PDF document with predefined language, optionally only on filtered page content.",
     )
-    set_arguments(ocr_subparser, ["name", "key", "input", "output", "lang", "params"], True, "The output PDF file")
+    set_arguments(
+        ocr_subparser, ["name", "key", "input", "output", "lang", "zoom", "params"], True, "The output PDF file"
+    )
     ocr_subparser.set_defaults(func=run_ocr_subcommand)
 
     # Parse arguments

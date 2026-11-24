@@ -6,6 +6,7 @@ EC_ARG_PARAMS: int = 12
 EC_ARG_OUTPUT_FOLDER_NOT_EXISTS: int = 13
 EC_ARG_INPUT_NOT_PDF: int = 14
 EC_ARG_OUTPUT_NOT_PDF: int = 15
+EC_ARG_ZOOM: int = 16
 
 EC_PDFIX_INITIALIZE: int = 20
 EC_PDFIX_ACTIVATION_FAILED: int = 21
@@ -22,6 +23,7 @@ MESSAGE_ARG_PARAMS: str = "Missing or invalid parameters."
 MESSAGE_ARG_OUTPUT_FOLDER_NOT_EXISTS: str = "Output folder does not exist."
 MESSAGE_ARG_INPUT_NOT_PDF: str = "Input file must be an existing PDF document."
 MESSAGE_ARG_OUTPUT_NOT_PDF: str = "Output file must be PDF document."
+MESSAGE_ARG_ZOOM: str = "Zoom level must be between 1.0 and 4.0."
 
 MESSAGE_PDFIX_INITIALIZE: str = "Failed to initialize PDFix SDK."
 MESSAGE_PDFIX_ACTIVATION_FAILED: str = "Failed to activate PDFix SDK account."
@@ -87,6 +89,11 @@ class ArgumentInputNotPdfException(ArgumentException):
 class ArgumentOutputNotPdfException(ArgumentException):
     def __init__(self) -> None:
         super().__init__(MESSAGE_ARG_OUTPUT_NOT_PDF, EC_ARG_OUTPUT_NOT_PDF)
+
+
+class ArgumentZoomException(ArgumentException):
+    def __init__(self) -> None:
+        super().__init__(MESSAGE_ARG_ZOOM, EC_ARG_ZOOM)
 
 
 class InvalidRegexOrTemplateException(ArgumentException):
