@@ -97,7 +97,7 @@ class OcrContent(OcrBase):
 
             try:
                 lang: str = self._resolve_lang(doc)
-                print(f"Using language: {lang}")
+                logger.info(f"Using language: {lang}")
 
                 template_query: Optional[PdfTemplateQuery] = self._create_template_query(pdfix, doc)
                 self.document = doc

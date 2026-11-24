@@ -1,3 +1,4 @@
+import logging
 import tempfile
 from typing import BinaryIO, Optional, cast
 
@@ -25,9 +26,12 @@ from exceptions import (
     PdfixFailedToSaveException,
     PdfixInitializeException,
 )
+from logger import get_logger
 from ocr_base import OcrBase
 from page_renderer import render_page
 from utils_sdk import authorize_sdk
+
+logger: logging.Logger = get_logger("app_logger")
 
 
 class OcrDocument(OcrBase):
@@ -41,7 +45,7 @@ class OcrDocument(OcrBase):
         with tqdm(total=total_progress_count) as progress_bar:
             progress_bar.set_description("Initializing")
 
-            print(f"Available config files: {pytesseract.get_languages(config='')}")
+            logger.info(f"Available config files: {pytesseract.get_languages(config='')}")
 
             pdfix: Optional[Pdfix] = GetPdfix()
             if pdfix is None:
@@ -55,7 +59,7 @@ class OcrDocument(OcrBase):
 
             try:
                 lang: str = self._resolve_lang(doc)
-                print(f"Using language: {lang}")
+                logger.info(f"Using language: {lang}")
 
                 progress_bar.update(PROGRESS_FIRST_STEP)
                 progress_bar.set_description("Processing pages")
