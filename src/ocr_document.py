@@ -45,7 +45,7 @@ class OcrDocument(OcrBase):
         with tqdm(total=total_progress_count) as progress_bar:
             progress_bar.set_description("Initializing")
 
-            logger.info(f"Available config files: {pytesseract.get_languages(config='')}")
+            logger.debug(f"Available config files: {pytesseract.get_languages(config='')}")
 
             pdfix: Optional[Pdfix] = GetPdfix()
             if pdfix is None:
