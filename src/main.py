@@ -9,11 +9,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import pytesseract
+
 from constants import CONFIG_FILE
 from exceptions import (
     EC_ARG_GENERAL,
     MESSAGE_ARG_GENERAL,
     ArgumentInputNotPdfException,
+    ArgumentLanguageException,
     ArgumentOutputFolderNotExistsException,
     ArgumentOutputNotPdfException,
     ArgumentZoomException,
@@ -131,6 +134,21 @@ def check_zoom(zoom: float) -> None:
         raise ArgumentZoomException()
 
 
+def check_language(language: str) -> None:
+    """
+    Check that every language of the Tesseract language string is installed.
+
+    Args:
+        language (str): Tesseract language, for example "eng" or "slk+eng". Empty means the document language.
+    """
+    if not language:
+        return
+    installed: list[str] = pytesseract.get_languages(config="")
+    for code in language.split("+"):
+        if code not in installed:
+            raise ArgumentLanguageException(language)
+
+
 def resolve_object_types(params_path: str) -> Any:
     """
     Resolve the page object filter from --params, or select all page objects.
@@ -156,6 +174,7 @@ def run_ocr_subcommand(args) -> None:
     check_output_file(args.output)
     check_input_file(args.input)
     check_zoom(args.zoom)
+    check_language(args.lang)
     object_types: Any = resolve_object_types(args.params)
 
     # Filter selecting every page object is a no-op: skip content enumeration (fast for heavy pages)
