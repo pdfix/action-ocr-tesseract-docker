@@ -1,7 +1,6 @@
 import argparse
 import json
 import logging
-import os
 import sys
 import tempfile
 import threading
@@ -14,8 +13,9 @@ from constants import CONFIG_FILE
 from exceptions import (
     EC_ARG_GENERAL,
     MESSAGE_ARG_GENERAL,
-    ArgumentInputMissingException,
-    ArgumentInputPdfOutputPdfException,
+    ArgumentInputNotPdfException,
+    ArgumentOutputFolderNotExistsException,
+    ArgumentOutputNotPdfException,
     ExpectedException,
     InvalidRegexOrTemplateException,
 )
@@ -89,27 +89,66 @@ def get_pdfix_config(path: str) -> None:
                 out.write(file.read())
 
 
+def check_output_file(output_path: str) -> None:
+    """
+    Check the output file extension and that its folder exists before any processing.
+
+    Args:
+        output_path (str): Path to the output PDF file.
+    """
+    if Path(output_path).suffix.lower() != ".pdf":
+        raise ArgumentOutputNotPdfException()
+    output_folder: Path = Path(output_path).resolve().parent
+    if not output_folder.is_dir():
+        raise ArgumentOutputFolderNotExistsException(output_folder.as_posix())
+
+
+def check_input_file(input_path: str) -> None:
+    """
+    Check that the input is an existing PDF file.
+
+    Args:
+        input_path (str): Path to the input PDF file.
+    """
+    path: Path = Path(input_path)
+    if path.suffix.lower() != ".pdf" or not path.is_file():
+        raise ArgumentInputNotPdfException(input_path)
+
+
+def resolve_object_types(params_path: str) -> Any:
+    """
+    Resolve the page object filter from --params, or select all page objects.
+
+    Args:
+        params_path (str): Path to params JSON, or empty string.
+
+    Returns:
+        Regex string or template dictionary.
+    """
+    if not params_path:
+        return DEFAULT_OBJECT_TYPES
+
+    params_parser = ParamsParser(params_path, ["object_types"])
+    params_parser.parse()
+    object_types: Any = params_parser.params["object_types"]
+    if not isinstance(object_types, (str, dict)):
+        raise InvalidRegexOrTemplateException()
+    return object_types
+
+
 def run_ocr_subcommand(args) -> None:
     zoom: float = 2.0
 
-    if not os.path.isfile(args.input):
-        raise ArgumentInputMissingException(args.input)
-
-    if not (args.input.lower().endswith(".pdf") and args.output.lower().endswith(".pdf")):
-        raise ArgumentInputPdfOutputPdfException()
-
-    object_types: Any = DEFAULT_OBJECT_TYPES
-    if args.params:
-        params_parser = ParamsParser(args.params)
-        params_parser.parse()
-        object_types = params_parser.params.get("object_types", DEFAULT_OBJECT_TYPES)
+    check_output_file(args.output)
+    check_input_file(args.input)
+    object_types: Any = resolve_object_types(args.params)
 
     # Filter selecting every page object is a no-op: skip content enumeration (fast for heavy pages)
     if selects_all_page_objects(object_types):
         ocr_file(args.input, args.output, args.name, args.key, args.lang, zoom)
     elif isinstance(object_types, str):
         ocr_content_file(args.input, args.output, args.name, args.key, args.lang, zoom, object_types)
-    elif isinstance(object_types, dict):
+    else:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json") as template_file:
             with open(template_file.name, "w", encoding="utf-8") as template_file_write:
                 json.dump(object_types, template_file_write)
@@ -122,8 +161,6 @@ def run_ocr_subcommand(args) -> None:
                 zoom,
                 Path(template_file.name),
             )
-    else:
-        raise InvalidRegexOrTemplateException()
 
 
 def ocr_file(input_file: str, output_file: str, name: str, key: str, lang: str, zoom: float) -> None:
