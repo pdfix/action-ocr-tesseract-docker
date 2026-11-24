@@ -171,7 +171,7 @@ def main() -> None:  # noqa: D103
     parser = argparse.ArgumentParser(
         description="Process a PDF or image with Tesseract OCR",
     )
-    subparsers = parser.add_subparsers(dest="subparser")
+    subparsers = parser.add_subparsers(title="Commands", dest="command", required=True)
 
     # Config subparser
     config_subparser = subparsers.add_parser(
