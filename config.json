@@ -545,13 +545,13 @@
             "params": [
                 {
                     "title": "Objects",
-                    "desc": "Page objects to OCR: regex of the object type or a template object_update. All page objects are OCR-ed by default.",
+                    "desc": "Page objects to OCR: regex of the object type or a template object_update. By default all page objects are OCR-ed except text that is already in the document.",
                     "name": "object_types",
                     "type": "object",
                     "value": ".*",
                     "values": [
                         {
-                            "desc": "All page objects",
+                            "desc": "All page objects except existing text",
                             "value": ".*"
                         }
                     ]

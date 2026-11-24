@@ -10,12 +10,18 @@ from pdfixsdk import (
     Pdfix,
     PdfMatrix,
     PdfPage,
+    PdfPageObjectEnumProcType,
     PdfRect,
     PdsContent,
     PdsForm,
     PdsPageObject,
     PdsStream,
+    kEnumForms,
+    kEnumResultContinue,
+    kPdsPageForm,
     kPdsPageText,
+    kStateDefault,
+    kStateNoRender,
 )
 
 from exceptions import PdfixFailedToOcrException
@@ -197,3 +203,56 @@ class OcrBase:
         form: Optional[PdsForm] = content.AddNewForm(-1, xobj, matrix)
         if form is None:
             raise PdfixFailedToOcrException(pdfix, "Failed to add XObject to page")
+
+    def _hide_text_objects(self, doc: PdfDoc, page: PdfPage) -> int:
+        """
+        Do not render text objects of the page (also inside forms): the text is already in the document.
+
+        Args:
+            doc (PdfDoc): Open document.
+            page (PdfPage): Page whose text objects are hidden.
+
+        Returns:
+            Number of page objects that are not text and are rendered.
+        """
+        content: Optional[PdsContent] = page.GetContent()
+        if content is None:
+            return 0
+
+        rendered: list[int] = []
+
+        def enum_proc(page_object_ptr: int, index: int, client_data: int) -> int:
+            page_object: PdsPageObject = PdsPageObject(page_object_ptr)
+            object_type: int = page_object.GetObjectType()
+            if object_type == kPdsPageText:
+                page_object.SetStateFlags(kStateNoRender)
+            else:
+                page_object.SetStateFlags(kStateDefault)
+                # Form only groups other objects, it is not content of its own
+                if object_type != kPdsPageForm:
+                    rendered.append(page_object_ptr)
+            return kEnumResultContinue
+
+        page_object_enum_proc = PdfPageObjectEnumProcType(enum_proc)
+        doc.EnumPageObjects(content, None, kEnumForms, page_object_enum_proc, None)
+        return len(rendered)
+
+    def _reset_render_flags(self, doc: PdfDoc, page: PdfPage) -> None:
+        """
+        Reset all page objects to the default render state.
+
+        Args:
+            doc (PdfDoc): Open document.
+            page (PdfPage): Page whose objects are reset.
+        """
+        content: Optional[PdsContent] = page.GetContent()
+        if content is None:
+            return
+
+        def enum_proc(page_object_ptr: int, index: int, client_data: int) -> int:
+            page_object: PdsPageObject = PdsPageObject(page_object_ptr)
+            page_object.SetStateFlags(kStateDefault)
+            return kEnumResultContinue
+
+        page_object_enum_proc = PdfPageObjectEnumProcType(enum_proc)
+        doc.EnumPageObjects(content, None, kEnumForms, page_object_enum_proc, None)

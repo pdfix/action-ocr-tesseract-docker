@@ -251,23 +251,3 @@ class OcrContent(OcrBase):
 
         page_object_enum_proc = PdfPageObjectEnumProcType(enum_proc)
         doc.EnumPageObjects(content, None, kEnumForms, page_object_enum_proc, None)
-
-    def _reset_render_flags(self, doc: PdfDoc, page: PdfPage) -> None:
-        """
-        Reset all page objects to the default render state.
-
-        Args:
-            doc (PdfDoc): Open document.
-            page (PdfPage): Page whose objects are reset.
-        """
-        content: Optional[PdsContent] = page.GetContent()
-        if content is None:
-            return
-
-        def enum_proc(page_object_ptr: int, index: int, client_data: int) -> int:
-            page_object: PdsPageObject = PdsPageObject(page_object_ptr)
-            page_object.SetStateFlags(kStateDefault)
-            return kEnumResultContinue
-
-        page_object_enum_proc = PdfPageObjectEnumProcType(enum_proc)
-        doc.EnumPageObjects(content, None, kEnumForms, page_object_enum_proc, None)

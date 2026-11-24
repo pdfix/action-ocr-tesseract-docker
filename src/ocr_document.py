@@ -35,7 +35,7 @@ logger: logging.Logger = get_logger("app_logger")
 
 
 class OcrDocument(OcrBase):
-    """Full-page OCR: render every page as-is, then embed invisible Tesseract text."""
+    """Full-page OCR: render every page without its text, then embed invisible Tesseract text."""
 
     def ocr(self) -> None:
         """
@@ -76,6 +76,13 @@ class OcrDocument(OcrBase):
                         raise PdfixFailedToOcrException(pdfix, "Unable to acquire page")
 
                     try:
+                        # Existing text is already in the document, OCR only what is drawn otherwise (PVQ-4441)
+                        if self._hide_text_objects(doc, page) == 0:
+                            logger.info(f"Page {page_index + 1} has only text, nothing to OCR")
+                            self._reset_render_flags(doc, page)
+                            progress_bar.update(step_count)
+                            continue
+
                         # Rendered page is kept in the working folder during OCR, like images in other actions
                         image_path: str = f"ocr_page_{page_index + 1}.jpg"
                         try:
@@ -91,6 +98,7 @@ class OcrDocument(OcrBase):
                         finally:
                             if os.path.exists(image_path):
                                 os.remove(image_path)
+                            self._reset_render_flags(doc, page)
 
                         self._place_ocr_form(pdfix, doc, page, temp_pdf_page)
                         progress_bar.update(xobject_step_units)
