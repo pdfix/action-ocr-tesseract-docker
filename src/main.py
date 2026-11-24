@@ -171,9 +171,6 @@ def main() -> None:  # noqa: D103
     parser = argparse.ArgumentParser(
         description="Process a PDF or image with Tesseract OCR",
     )
-    parser.add_argument("--name", type=str, default="", help="license name")
-    parser.add_argument("--key", type=str, default="", help="license key")
-
     subparsers = parser.add_subparsers(dest="subparser")
 
     # Config subparser
