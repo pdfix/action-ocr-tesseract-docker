@@ -56,7 +56,7 @@ Uses the [Common](#common) arguments, plus:
 
 Only the selected objects are rendered for OCR. When the filter selects every page object type (e.g. `".*"`, or a template with a single `$if` rule listing all types in `param` and no other condition), the whole page is rendered directly without enumerating page content, which is much faster on pages with a lot of content.
 
-See `tests/params_content_template.json` and `example/first_page_image_content_template.json` (first-page images; load into Desktop params).
+See `example/params_content_template.json` and `example/first_page_image_content_template.json` (first-page images; load into Desktop params).
 
 ## Examples
 

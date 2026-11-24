@@ -64,7 +64,7 @@ else
 fi
 
 info "Test #04: Run OCR with template params"
-docker run --rm $PLATFORM -v $(pwd):/data -w /data $DOCKER_IMAGE ocr -i example/changement_climatique.pdf -o $TEMPORARY_DIRECTORY/changement_climatique_ocr_content_template.pdf --params tests/params_content_template.json > /dev/null
+docker run --rm $PLATFORM -v $(pwd):/data -w /data $DOCKER_IMAGE ocr -i example/changement_climatique.pdf -o $TEMPORARY_DIRECTORY/changement_climatique_ocr_content_template.pdf --params example/params_content_template.json > /dev/null
 if [ -f "$(pwd)/$TEMPORARY_DIRECTORY/changement_climatique_ocr_content_template.pdf" ]; then
     success "passed"
 else
