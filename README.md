@@ -58,6 +58,18 @@ Uses the [Common](#common) arguments, plus:
 
 Only the selected objects are rendered for OCR. When the filter selects every page object type (e.g. `".*"`, or a template with a single `$if` rule listing all types in `param` and no other condition), the whole page is OCR-ed except text that is already in the document, so text is not duplicated. A page with text only is skipped. To OCR existing text too, select it explicitly (e.g. `"pds_text"`).
 
+PDFix Desktop offers these presets:
+
+| Preset | `object_types` | Use |
+|---|---|---|
+| All page objects except existing text (default) | `.*` | Scans and born-digital PDFs |
+| Images only | `pds_image` | Text in photos, scanned inserts and logos |
+| Vector graphics only | `pds_path\|pds_shading` | Text converted to outlines, charts drawn as vectors |
+
+A PDF whose text is broken (copied text is garbled because the font has no or wrong Unicode) can be
+OCR-ed with `"pds_text"`: only the existing text is rendered and recognized, and the recognized text is
+added as invisible text next to the broken one (the broken text stays in the document).
+
 See `example/params_content_template.json` and `example/first_page_image_content_template.json` (first-page images; load into Desktop params).
 
 ## How it works

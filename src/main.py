@@ -217,6 +217,9 @@ def resolve_object_types(params_path: str) -> Any:
 # `pds_shading`, `pds_form`), or a template `object_update` that selects objects by their properties, for example images
 # on the first page. Only the selected objects are rendered for recognition. The default `.*` (All page objects except
 # existing text) recognizes everything except text that is already in the document.
+# @KA:desc Presets in PDFix Desktop: "All page objects except existing text" (`.*`), "Images only" (`pds_image`) for
+# text in photos, scanned inserts and logos, and "Vector graphics only" (`pds_path|pds_shading`) for text converted to
+# outlines and charts drawn as vectors.
 # @KA:problem "Missing or invalid parameters." (error 12)
 # @KA:solution The parameters from PDFix Desktop could not be read or do not contain **Objects**. Select the objects
 # again and run the action again.
@@ -233,6 +236,10 @@ def resolve_object_types(params_path: str) -> Any:
 # @KA:problem The text of a page is there twice, for example screen readers read it twice.
 # @KA:solution The page was recognized twice: the action was run again on its own output, or the PDF already had OCR
 # text. Run the action on the original PDF only once.
+# @KA:problem Copied text of the document is garbled or empty although the text looks right.
+# @KA:solution The fonts of the text have no or wrong Unicode. Enter `pds_text` in **Objects**: only the existing text
+# is recognized and added as invisible text next to it, so searching and copying find the recognized text. The broken
+# text stays in the document.
 # @KA:logic Recognized text in tagged documents
 # @KA:desc The recognized text is added as invisible text without tags. In an already tagged PDF it is untagged content,
 # which accessibility checkers report. Run OCR first and tag the document afterwards.
