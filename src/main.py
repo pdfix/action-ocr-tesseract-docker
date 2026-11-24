@@ -170,6 +170,94 @@ def resolve_object_types(params_path: str) -> Any:
     return object_types
 
 
+# @KA:action pdfix_ocr_tesseract
+# @KA:desc Makes the text of scanned pages and of text in images searchable, selectable and readable. Every page is
+# rendered as an image, Tesseract OCR recognizes the text and the text is added to the page as invisible text, so the
+# page looks the same. Text that is already in the document is not recognized again. The input file is not changed; the
+# result is saved as the output file.
+# @KA:context Run on scanned PDFs or PDFs with text in images before you tag the document (for example before
+# autotagging), because the recognized text is not tagged. Runs locally in Docker and nothing leaves your computer; the
+# first run downloads the image and takes longer.
+# @KA:param input_pdf
+# @KA:desc PDF document to recognize. It is only read, never changed.
+# @KA:problem "Input file must be an existing PDF document." (error 14)
+# @KA:solution The file shown in the message was not found or does not have the `.pdf` extension. Select an existing PDF
+# file.
+# @KA:problem "Failed to open PDF document." and the next log line shows "PDFix SDK error 30" (error 24)
+# @KA:solution The file is not a valid PDF. Open and save it again in a PDF editor and run the action again.
+# @KA:problem "Failed to open PDF document." and the next log line shows "PDFix SDK error 34" (error 24)
+# @KA:solution The PDF is password-protected. Remove the password and run the action again.
+# @KA:param output_pdf
+# @KA:desc Where the PDF with the recognized text is saved, a file with the `.pdf` extension. The folder must already
+# exist; an existing file with the same name is overwritten. Both are checked before the document is processed.
+# @KA:problem "Output file must be PDF document." (error 15)
+# @KA:solution Select an output file with the `.pdf` extension.
+# @KA:problem "Output folder does not exist." (error 13)
+# @KA:solution Create the folder shown in the message or select another output file.
+# @KA:problem "Failed to save PDF document." (error 25)
+# @KA:solution The PDF could not be written. Check that the output folder is writable and that the file is not open in
+# another application.
+# @KA:param language
+# @KA:desc Language of the text (default English). Tesseract recognizes letters of the selected language only, so select
+# the language of the document; with English, letters with accents lose them (for example Slovak "Zásady" becomes
+# "Zasady"). "Document language" uses the language set in the PDF, or English when the PDF has none or it is not known.
+# The log shows the language used.
+# @KA:problem "Language is not supported by Tesseract OCR." (error 17)
+# @KA:solution The language code is not one of the installed Tesseract languages. Select a language from the list.
+# @KA:problem Letters with accents or other special letters are recognized wrongly.
+# @KA:solution Select the language of the document instead of English and run the action again on the original PDF.
+# @KA:param zoom
+# @KA:desc Zoom level used to render pages for recognition, from 1.0 to 4.0 (default 2.0, about 144 DPI). Zoom 1.0
+# misses much of small text; 2.0 to 4.0 give nearly the same text, and a higher zoom takes longer. A higher zoom can
+# help with very small text.
+# @KA:problem "Zoom level must be between 1.0 and 4.0." (error 16)
+# @KA:solution Enter a zoom level from 1.0 to 4.0.
+# @KA:param object_types
+# @KA:desc Which page objects are recognized: a regular expression of object types (`pds_text`, `pds_path`, `pds_image`,
+# `pds_shading`, `pds_form`), or a template `object_update` that selects objects by their properties, for example images
+# on the first page. Only the selected objects are rendered for recognition. The default `.*` (All page objects except
+# existing text) recognizes everything except text that is already in the document.
+# @KA:problem "Missing or invalid parameters." (error 12)
+# @KA:solution The parameters from PDFix Desktop could not be read or do not contain **Objects**. Select the objects
+# again and run the action again.
+# @KA:problem "Invalid regex or template. Please check the usage and try again." (error 11)
+# @KA:solution **Objects** is neither a regular expression nor a template. Enter a regular expression such as
+# `pds_image`, or a template.
+# @KA:problem No text was added and the log shows no error.
+# @KA:solution No page object matches **Objects**. An invalid regular expression is not reported and matches nothing.
+# Check the expression, for example use `.*`.
+# @KA:logic Existing text
+# @KA:desc With the default **Objects**, text that is already in the document is not rendered, so it is not recognized
+# again and not duplicated; a page with text only is skipped and the log says so. Only text that is part of images or
+# drawings is added. To recognize existing text too, select it in **Objects** (for example `pds_text`).
+# @KA:problem The text of a page is there twice, for example screen readers read it twice.
+# @KA:solution The page was recognized twice: the action was run again on its own output, or the PDF already had OCR
+# text. Run the action on the original PDF only once.
+# @KA:logic Recognized text in tagged documents
+# @KA:desc The recognized text is added as invisible text without tags. In an already tagged PDF it is untagged content,
+# which accessibility checkers report. Run OCR first and tag the document afterwards.
+# @KA:problem After OCR an accessibility checker reports content that is not tagged.
+# @KA:solution OCR was run on a tagged PDF. Run OCR on the untagged document and tag it afterwards, for example with an
+# autotagging action.
+# @KA:logic Rotated pages
+# @KA:desc Pages are recognized as they are displayed. Scans stored rotated and shown upright by the page rotation are
+# recognized correctly. A page that is displayed upside down or sideways gives wrong text.
+# @KA:problem The recognized text of a page is nonsense, for example "“Ainjuad ay} Jo".
+# @KA:solution The page is displayed upside down or sideways. Rotate the page so that it is upright and run the action
+# again on the original PDF.
+# @KA:logic Recognition quality
+# @KA:desc Tesseract recognizes printed text best: clean, straight scans with dark text on a light background.
+# Handwriting, very small text, low-quality scans and text on photos or colourful backgrounds are often recognized with
+# mistakes. The rendered page is kept in the working folder as `ocr_page_<n>.jpg` while it is recognized.
+# @KA:logic PDFix license
+# @KA:desc PDFix Desktop passes your PDFix license to the action automatically. Without a license the action runs in
+# trial mode, which adds watermarks and may redact random content in the output PDF.
+# @KA:problem The output PDF has watermarks or randomly redacted content.
+# @KA:solution Trial mode is active. Activate your PDFix license in PDFix Desktop and run the action again.
+# @KA:problem "Failed to authorize PDFix SDK account." and the next log line shows "PDFix SDK error 420" (error 22)
+# @KA:solution The license name or key is not valid. Check the license in PDFix Desktop settings.
+# @KA:problem "Failed to activate PDFix SDK account." and the next log line shows "PDFix SDK error 1205" (error 21)
+# @KA:solution The license key is not valid. Check the license in PDFix Desktop settings.
 def run_ocr_subcommand(args) -> None:
     check_output_file(args.output)
     check_input_file(args.input)
