@@ -553,6 +553,14 @@
                         {
                             "desc": "All page objects except existing text",
                             "value": ".*"
+                        },
+                        {
+                            "desc": "Images only",
+                            "value": "pds_image"
+                        },
+                        {
+                            "desc": "Vector graphics only (text converted to outlines, charts)",
+                            "value": "pds_path|pds_shading"
                         }
                     ]
                 }
