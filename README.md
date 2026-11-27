@@ -71,7 +71,7 @@ A PDF whose text is broken (copied text is garbled because the font has no or wr
 OCR-ed with `"pds_text"`: only the existing text is rendered and recognized, and the recognized text is
 added as invisible text next to the broken one (the broken text stays in the document).
 
-See `example/params_content_template.json` and `example/first_page_image_content_template.json` (first-page images; load into Desktop params).
+See `examples/params_content_template.json` and `examples/first_page_image_content_template.json` (first-page images; load into Desktop params).
 
 ## How it works
 
