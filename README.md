@@ -11,6 +11,7 @@ A Docker image that adds an OCR text layer to PDF files using PDFix SDK and Tess
   - [Arguments](#arguments)
   - [Params JSON](#params-json)
   - [How it works](#how-it-works)
+  - [Exit codes](#exit-codes)
   - [Examples](#examples)
   - [Help \& support](#help--support)
   - [Licenses](#licenses)
@@ -83,6 +84,30 @@ See `examples/params_content_template.json` and `examples/first_page_image_conte
 - Running OCR again on the same scan adds the text again.
 - Pages rotated by `/Rotate` are supported. A scan that is displayed upside down or sideways is recognized
   as displayed, which gives wrong text.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | Unexpected error (`Failed to run the program:` + traceback) |
+| 10 | Failed to parse arguments. Please check the usage and try again |
+| 11 | Invalid regex or template. Please check the usage and try again |
+| 12 | Missing or invalid parameters |
+| 13 | Output folder does not exist |
+| 14 | Input file must be an existing PDF document |
+| 15 | Output file must be PDF document |
+| 16 | Zoom level must be between 1.0 and 4.0 |
+| 17 | Language is not supported by Tesseract OCR |
+| 20 | Failed to initialize PDFix SDK |
+| 21 | Failed to activate PDFix SDK account |
+| 22 | Failed to authorize PDFix SDK account |
+| 23 | Failed to render PDF page into image |
+| 24 | Failed to open PDF document |
+| 25 | Failed to save PDF document |
+| 26 | Failed to OCR document |
+| 27 | Failed to load template file |
+| 30 | PDF document is password-protected. Remove the password with another action first |
 
 ## Examples
 
