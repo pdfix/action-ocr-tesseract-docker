@@ -18,6 +18,8 @@ EC_PDFIX_FAILED_TO_SAVE: int = 25
 EC_PDFIX_FAILED_TO_OCR: int = 26
 EC_PDFIX_FAILED_TO_LOAD_TEMPLATE: int = 27
 
+EC_PDF_PASSWORD: int = 30
+
 MESSAGE_ARG_GENERAL: str = "Failed to parse arguments. Please check the usage and try again."
 MESSAGE_ARG_INVALID_REGEX_OR_TEMPLATE: str = "Invalid regex or template. Please check the usage and try again."
 MESSAGE_ARG_PARAMS: str = "Missing or invalid parameters."
@@ -35,6 +37,8 @@ MESSAGE_PDFIX_FAILED_TO_OPEN: str = "Failed to open PDF document."
 MESSAGE_PDFIX_FAILED_TO_SAVE: str = "Failed to save PDF document."
 MESSAGE_PDFIX_FAILED_TO_OCR: str = "Failed to OCR document."
 MESSAGE_PDFIX_FAILED_TO_LOAD_TEMPLATE: str = "Failed to load template file."
+
+MESSAGE_PDF_PASSWORD: str = "PDF document is password-protected. Remove the password with another action first."
 
 
 def format_sdk_error(pdfix: Pdfix) -> str:
@@ -154,3 +158,8 @@ class PdfixFailedToOcrException(PdfixException):
 class PdfixFailedToLoadTemplateException(PdfixException):
     def __init__(self, pdfix: Pdfix, message: str = "") -> None:
         super().__init__(pdfix, EC_PDFIX_FAILED_TO_LOAD_TEMPLATE, f"{MESSAGE_PDFIX_FAILED_TO_LOAD_TEMPLATE} {message}")
+
+
+class PdfPasswordException(PdfixException):
+    def __init__(self, pdfix: Pdfix, pdf_path: str = "") -> None:
+        super().__init__(pdfix, EC_PDF_PASSWORD, f"{MESSAGE_PDF_PASSWORD} {pdf_path}")

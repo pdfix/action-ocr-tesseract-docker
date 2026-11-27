@@ -31,6 +31,7 @@ from constants import (
     PROGRESS_FIRST_STEP,
     PROGRESS_SECOND_STEP,
     PROGRESS_THIRD_STEP,
+    SDK_ERROR_INVALID_PASSWORD,
 )
 from exceptions import (
     PdfixFailedToLoadTemplateException,
@@ -38,6 +39,7 @@ from exceptions import (
     PdfixFailedToOpenException,
     PdfixFailedToSaveException,
     PdfixInitializeException,
+    PdfPasswordException,
 )
 from logger import get_logger
 from ocr_base import OcrBase
@@ -57,6 +59,7 @@ class OcrContent(OcrBase):
         lang: str,
         zoom: float,
         regex_template: str | Path,
+        password: str = "",
     ) -> None:
         """
         Initialize OCR for filtered page content in a PDF document.
@@ -69,8 +72,9 @@ class OcrContent(OcrBase):
             regex_template (str | Path): Regex or path to a template JSON file.
             lang (str): Tesseract language identifier (empty uses document lang).
             zoom (float): Zoom level for page rendering.
+            password (str): Password of the PDF document, empty when it has none.
         """
-        super().__init__(license_name, license_key, input_path, output_path, lang, zoom)
+        super().__init__(license_name, license_key, input_path, output_path, lang, zoom, password)
         self.regex_template: str | Path = regex_template
 
         self.document: Optional[PdfDoc] = None
@@ -91,8 +95,10 @@ class OcrContent(OcrBase):
 
             authorize_sdk(pdfix, self.license_name, self.license_key)
 
-            doc: Optional[PdfDoc] = pdfix.OpenDoc(self.input_path, "")
+            doc: Optional[PdfDoc] = pdfix.OpenDoc(self.input_path, self.password)
             if doc is None:
+                if pdfix.GetErrorType() == SDK_ERROR_INVALID_PASSWORD:
+                    raise PdfPasswordException(pdfix, self.input_path)
                 raise PdfixFailedToOpenException(pdfix, self.input_path)
 
             try:

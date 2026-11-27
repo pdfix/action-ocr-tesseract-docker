@@ -39,6 +39,7 @@ docker run --rm -v "$(pwd)":/data -w /data pdfix/ocr-tesseract:latest <command> 
 |---|:---:|---|---|
 | `--input`, `-i` | yes | Path to an existing `.pdf` file | Input PDF |
 | `--output`, `-o` | yes | Path for the output `.pdf` file | Output PDF |
+| `--password` | no | String (default: empty) | Password to open a password-protected PDF |
 | `--lang` | no | Tesseract language code (e.g. `eng`), several joined by `+` (e.g. `slk+eng`); empty uses the document language, or English when the PDF has none | OCR language |
 | `--name` | no | String (PDFix account license name) | PDFix license name |
 | `--key` | no | String (PDFix account license key) | PDFix license key |

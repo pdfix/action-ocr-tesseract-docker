@@ -19,12 +19,14 @@ from constants import (
     PROGRESS_FIRST_STEP,
     PROGRESS_SECOND_STEP,
     PROGRESS_THIRD_STEP,
+    SDK_ERROR_INVALID_PASSWORD,
 )
 from exceptions import (
     PdfixFailedToOcrException,
     PdfixFailedToOpenException,
     PdfixFailedToSaveException,
     PdfixInitializeException,
+    PdfPasswordException,
 )
 from logger import get_logger
 from ocr_base import OcrBase
@@ -53,8 +55,10 @@ class OcrDocument(OcrBase):
 
             authorize_sdk(pdfix, self.license_name, self.license_key)
 
-            doc: Optional[PdfDoc] = pdfix.OpenDoc(self.input_path, "")
+            doc: Optional[PdfDoc] = pdfix.OpenDoc(self.input_path, self.password)
             if doc is None:
+                if pdfix.GetErrorType() == SDK_ERROR_INVALID_PASSWORD:
+                    raise PdfPasswordException(pdfix, self.input_path)
                 raise PdfixFailedToOpenException(pdfix, self.input_path)
 
             try:

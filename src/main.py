@@ -62,6 +62,10 @@ def set_arguments(
                 parser.add_argument("--name", type=str, default="", nargs="?", help="PDFix license name")
             case "output":
                 parser.add_argument("--output", "-o", type=str, required=required_output, help=output_help)
+            case "password":
+                parser.add_argument(
+                    "--password", type=str, default="", help="Password to open a password-protected PDF document."
+                )
             case "params":
                 parser.add_argument(
                     "--params",
@@ -185,8 +189,9 @@ def resolve_object_types(params_path: str) -> Any:
 # file.
 # @KA:problem "Failed to open PDF document." and the next log line shows "PDFix SDK error 30" (error 24)
 # @KA:solution The file is not a valid PDF. Open and save it again in a PDF editor and run the action again.
-# @KA:problem "Failed to open PDF document." and the next log line shows "PDFix SDK error 34" (error 24)
-# @KA:solution The PDF is password-protected. Remove the password and run the action again.
+# @KA:problem "PDF document is password-protected. Remove the password with another action first." (error 30)
+# @KA:solution The PDF needs a password to open. Remove the password with another action or in a PDF editor and run the
+# action again. From the command line, pass the password with `--password`.
 # @KA:param output_pdf
 # @KA:desc Where the PDF with the recognized text is saved, a file with the `.pdf` extension. The folder must already
 # exist; an existing file with the same name is overwritten. Both are checked before the document is processed.
@@ -274,9 +279,11 @@ def run_ocr_subcommand(args) -> None:
 
     # Filter selecting every page object is a no-op: skip content enumeration (fast for heavy pages)
     if selects_all_page_objects(object_types):
-        ocr_file(args.input, args.output, args.name, args.key, args.lang, args.zoom)
+        ocr_file(args.input, args.output, args.name, args.key, args.lang, args.zoom, args.password)
     elif isinstance(object_types, str):
-        ocr_content_file(args.input, args.output, args.name, args.key, args.lang, args.zoom, object_types)
+        ocr_content_file(
+            args.input, args.output, args.name, args.key, args.lang, args.zoom, object_types, args.password
+        )
     else:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json") as template_file:
             with open(template_file.name, "w", encoding="utf-8") as template_file_write:
@@ -289,10 +296,13 @@ def run_ocr_subcommand(args) -> None:
                 args.lang,
                 args.zoom,
                 Path(template_file.name),
+                args.password,
             )
 
 
-def ocr_file(input_file: str, output_file: str, name: str, key: str, lang: str, zoom: float) -> None:
+def ocr_file(
+    input_file: str, output_file: str, name: str, key: str, lang: str, zoom: float, password: str = ""
+) -> None:
     """
     Run OCR on a PDF file using Tesseract.
 
@@ -303,8 +313,9 @@ def ocr_file(input_file: str, output_file: str, name: str, key: str, lang: str, 
         key (str): PDFix license key.
         lang (str): Language identifier for OCR Tesseract.
         zoom (float): Zoom level for rendering the page.
+        password (str): Password of the PDF document, empty when it has none.
     """
-    ocr_document = OcrDocument(name, key, input_file, output_file, lang, zoom)
+    ocr_document = OcrDocument(name, key, input_file, output_file, lang, zoom, password)
     ocr_document.ocr()
 
 
@@ -316,6 +327,7 @@ def ocr_content_file(
     lang: str,
     zoom: float,
     regex_template: str | Path,
+    password: str = "",
 ) -> None:
     """
     Run content-filtered OCR on a PDF file using Tesseract.
@@ -328,8 +340,9 @@ def ocr_content_file(
         lang (str): Language identifier for OCR Tesseract.
         zoom (float): Zoom level for rendering the page.
         regex_template (str | Path): Regex or path to a template JSON file.
+        password (str): Password of the PDF document, empty when it has none.
     """
-    ocr_content = OcrContent(name, key, input_file, output_file, lang, zoom, regex_template)
+    ocr_content = OcrContent(name, key, input_file, output_file, lang, zoom, regex_template, password)
     ocr_content.ocr_content()
 
 
@@ -358,7 +371,10 @@ def main() -> None:  # noqa: D103
         help="Run OCR in PDF document with predefined language, optionally only on filtered page content.",
     )
     set_arguments(
-        ocr_subparser, ["name", "key", "input", "output", "lang", "zoom", "params"], True, "The output PDF file"
+        ocr_subparser,
+        ["name", "key", "input", "output", "password", "lang", "zoom", "params"],
+        True,
+        "The output PDF file",
     )
     ocr_subparser.set_defaults(func=run_ocr_subcommand)
 

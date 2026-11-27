@@ -8,3 +8,4 @@ PERCENT_XOBJECT: float = 0.1
 PROGRESS_FIRST_STEP: int = 50  # Initialize (open document, read page count, etc.)
 PROGRESS_SECOND_STEP: int = 900  # Run OCR (+ rendering + xobject)
 PROGRESS_THIRD_STEP: int = 50  # Saving document
+SDK_ERROR_INVALID_PASSWORD: int = 34  # PDFix SDK error type of OpenDoc with a missing or wrong password

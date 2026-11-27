@@ -48,6 +48,7 @@ class OcrBase:
         output_path: str,
         lang: str,
         zoom: float,
+        password: str = "",
     ) -> None:
         """
         Initialize shared OCR parameters.
@@ -59,6 +60,7 @@ class OcrBase:
             output_path (str): Path to save the PDF document.
             lang (str): Tesseract language identifier (empty uses document lang).
             zoom (float): Zoom level for page rendering.
+            password (str): Password of the PDF document, empty when it has none.
         """
         self.license_name: str = license_name
         self.license_key: str = license_key
@@ -66,6 +68,7 @@ class OcrBase:
         self.output_path: str = output_path
         self.lang: str = lang
         self.zoom: float = zoom
+        self.password: str = password
 
     def _resolve_lang(self, doc: PdfDoc) -> str:
         """
