@@ -4,8 +4,6 @@ from typing import Any
 # Page object type names used by PDFix SDK template queries (pdf_doc_knowledge_base.h).
 PAGE_OBJECT_TYPES: tuple[str, ...] = ("pds_text", "pds_path", "pds_image", "pds_shading", "pds_form")
 
-DEFAULT_OBJECT_TYPES: str = ".*"
-
 
 def selects_all_page_objects(object_types: Any) -> bool:
     """

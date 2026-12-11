@@ -1,0 +1,21 @@
+[
+    {
+        "title": "Objects",
+        "desc": "All page objects except existing text",
+        "name": "object_types",
+        "type": "object",
+        "value": ".*"
+    },
+    {
+        "title": "Language",
+        "name": "language",
+        "type": "string",
+        "value": "eng"
+    },
+    {
+        "title": "Rendering Zoom Level",
+        "name": "zoom",
+        "type": "float",
+        "value": "2.0"
+    }
+]

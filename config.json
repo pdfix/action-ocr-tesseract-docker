@@ -14,7 +14,7 @@
                 "name": "pdfix/ocr-tesseract",
                 "tag": "latest"
             },
-            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/ocr-tesseract:latest ocr --name \"${license_name}\" --key \"${license_key}\" -i \"/data/${input_pdf}\" -o \"/data/${output_pdf}\" --lang \"${language}\" --zoom \"${zoom}\" --params \"${params}\"",
+            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/ocr-tesseract:latest ocr --name \"${license_name}\" --key \"${license_key}\" -i \"/data/${input_pdf}\" -o \"/data/${output_pdf}\" --params \"${params}\"",
             "args": [
                 {
                     "name": "input_pdf",
@@ -31,6 +31,29 @@
                     "type": "file_path",
                     "ext": "pdf",
                     "value": ""
+                }
+            ],
+            "params": [
+                {
+                    "title": "Objects",
+                    "desc": "Page objects to OCR: regex of the object type or a template object_update. By default all page objects are OCR-ed except text that is already in the document.",
+                    "name": "object_types",
+                    "type": "object",
+                    "value": ".*",
+                    "values": [
+                        {
+                            "desc": "All page objects except existing text",
+                            "value": ".*"
+                        },
+                        {
+                            "desc": "Images only",
+                            "value": "pds_image"
+                        },
+                        {
+                            "desc": "Vector graphics only (text converted to outlines, charts)",
+                            "value": "pds_path|pds_shading"
+                        }
+                    ]
                 },
                 {
                     "title": "Language",
@@ -540,29 +563,6 @@
                     "desc": "Pages are provided as images that are rendered using this zoom level",
                     "type": "float",
                     "value": "2.0"
-                }
-            ],
-            "params": [
-                {
-                    "title": "Objects",
-                    "desc": "Page objects to OCR: regex of the object type or a template object_update. By default all page objects are OCR-ed except text that is already in the document.",
-                    "name": "object_types",
-                    "type": "object",
-                    "value": ".*",
-                    "values": [
-                        {
-                            "desc": "All page objects except existing text",
-                            "value": ".*"
-                        },
-                        {
-                            "desc": "Images only",
-                            "value": "pds_image"
-                        },
-                        {
-                            "desc": "Vector graphics only (text converted to outlines, charts)",
-                            "value": "pds_path|pds_shading"
-                        }
-                    ]
                 }
             ],
             "errors": {

@@ -55,7 +55,7 @@ else
 fi
 
 info "Test #03: Run OCR"
-docker run --rm $PLATFORM -v $(pwd):/data -w /data $DOCKER_IMAGE ocr -i examples/changement_climatique.pdf -o $TEMPORARY_DIRECTORY/changement_climatique_ocr.pdf > /dev/null
+docker run --rm $PLATFORM -v $(pwd):/data -w /data $DOCKER_IMAGE ocr -i examples/changement_climatique.pdf -o $TEMPORARY_DIRECTORY/changement_climatique_ocr.pdf --params examples/params.json > /dev/null
 if [ -f "$(pwd)/$TEMPORARY_DIRECTORY/changement_climatique_ocr.pdf" ]; then
     success "passed"
 else

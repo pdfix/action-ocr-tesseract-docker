@@ -19,13 +19,14 @@ from exceptions import (
     ArgumentLanguageException,
     ArgumentOutputFolderNotExistsException,
     ArgumentOutputNotPdfException,
+    ArgumentParamsException,
     ArgumentZoomException,
     ExpectedException,
     InvalidRegexOrTemplateException,
 )
 from image_update import DockerImageContainerUpdateChecker
 from logger import get_logger
-from object_filter import DEFAULT_OBJECT_TYPES, selects_all_page_objects
+from object_filter import selects_all_page_objects
 from ocr_content import OcrContent
 from ocr_document import OcrDocument
 from params_parser import ParamsParser
@@ -51,13 +52,6 @@ def set_arguments(
                 parser.add_argument("--input", "-i", type=str, required=True, help="The input PDF file")
             case "key":
                 parser.add_argument("--key", type=str, default="", nargs="?", help="PDFix license key")
-            case "lang":
-                parser.add_argument(
-                    "--lang",
-                    type=str,
-                    default="",
-                    help="Language identifier",
-                )
             case "name":
                 parser.add_argument("--name", type=str, default="", nargs="?", help="PDFix license name")
             case "output":
@@ -70,12 +64,8 @@ def set_arguments(
                 parser.add_argument(
                     "--params",
                     type=str,
-                    default="",
-                    help="Path to JSON file with filled parameters. Without it all page content is OCR-ed.",
-                )
-            case "zoom":
-                parser.add_argument(
-                    "--zoom", type=float, default=2.0, help="Zoom level for the PDF page rendering (default: 2.0)."
+                    required=True,
+                    help="Path to JSON file with parameters object_types, language and zoom.",
                 )
 
 
@@ -127,51 +117,84 @@ def check_input_file(input_path: str) -> None:
         raise ArgumentInputNotPdfException(input_path)
 
 
-def check_zoom(zoom: float) -> None:
+def read_params(params_path: str) -> dict[str, Any]:
     """
-    Check the rendering zoom level.
+    Read the params JSON file into a dictionary of param name and value.
 
     Args:
-        zoom (float): Zoom level for rendering the page.
+        params_path (str): Path to params JSON file.
+
+    Returns:
+        Param values by name.
     """
-    if zoom < 1.0 or zoom > 4.0:
-        raise ArgumentZoomException()
+    params_parser = ParamsParser(params_path, [])
+    params_parser.parse()
+    return params_parser.params
 
 
-def check_language(language: str) -> None:
+def check_regex_or_template(params: dict[str, Any], name: str) -> Any:
     """
-    Check that every language of the Tesseract language string is installed.
+    Selection of page objects from params: regex text or template object.
 
     Args:
-        language (str): Tesseract language, for example "eng" or "slk+eng". Empty means the document language.
+        params (dict[str, Any]): Params from the params JSON file.
+        name (str): Param name, "object_types".
+
+    Returns:
+        Regex (str) or template (dict).
     """
+    try:
+        value: Any = params[name]
+    except KeyError:
+        raise ArgumentParamsException(f"Missing parameter '{name}'.")
+    if not isinstance(value, (str, dict)):
+        raise InvalidRegexOrTemplateException()
+    return value
+
+
+def check_language(params: dict[str, Any]) -> str:
+    """
+    Tesseract language from params; every language of it must be installed.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+
+    Returns:
+        Tesseract language, for example "eng" or "slk+eng". Empty means the document language.
+    """
+    try:
+        language: str = str(params["language"])
+    except KeyError:
+        raise ArgumentParamsException("Missing parameter 'language'.")
     if not language:
-        return
+        return language
     installed: list[str] = pytesseract.get_languages(config="")
     for code in language.split("+"):
         if code not in installed:
             raise ArgumentLanguageException(language)
+    return language
 
 
-def resolve_object_types(params_path: str) -> Any:
+def check_zoom(params: dict[str, Any]) -> float:
     """
-    Resolve the page object filter from --params, or select all page objects.
+    Zoom level for rendering pages, from params.
 
     Args:
-        params_path (str): Path to params JSON, or empty string.
+        params (dict[str, Any]): Params from the params JSON file.
 
     Returns:
-        Regex string or template dictionary.
+        Zoom level from 1.0 to 4.0.
     """
-    if not params_path:
-        return DEFAULT_OBJECT_TYPES
-
-    params_parser = ParamsParser(params_path, ["object_types"])
-    params_parser.parse()
-    object_types: Any = params_parser.params["object_types"]
-    if not isinstance(object_types, (str, dict)):
-        raise InvalidRegexOrTemplateException()
-    return object_types
+    try:
+        # PDFix Desktop writes the value as text ("2.0") or as number when the user changes it
+        zoom: float = float(params["zoom"])
+    except KeyError:
+        raise ArgumentParamsException("Missing parameter 'zoom'.")
+    except (TypeError, ValueError):
+        raise ArgumentParamsException(f"Parameter 'zoom' must be a number, not '{params['zoom']}'.")
+    if zoom < 1.0 or zoom > 4.0:
+        raise ArgumentZoomException()
+    return zoom
 
 
 # @KA:action pdfix_ocr_tesseract
@@ -226,8 +249,8 @@ def resolve_object_types(params_path: str) -> Any:
 # text in photos, scanned inserts and logos, and "Vector graphics only" (`pds_path|pds_shading`) for text converted to
 # outlines and charts drawn as vectors.
 # @KA:problem "Missing or invalid parameters." (error 12)
-# @KA:solution The parameters from PDFix Desktop could not be read or do not contain **Objects**. Select the objects
-# again and run the action again.
+# @KA:solution The parameters from PDFix Desktop could not be read or do not contain **Objects**, **Language** or
+# **Rendering Zoom Level**. Select them again and run the action again.
 # @KA:problem "Invalid regex or template. Please check the usage and try again." (error 11)
 # @KA:solution **Objects** is neither a regular expression nor a template. Enter a regular expression such as
 # `pds_image`, or a template.
@@ -273,17 +296,16 @@ def resolve_object_types(params_path: str) -> Any:
 def run_ocr_subcommand(args) -> None:
     check_output_file(args.output)
     check_input_file(args.input)
-    check_zoom(args.zoom)
-    check_language(args.lang)
-    object_types: Any = resolve_object_types(args.params)
+    params: dict[str, Any] = read_params(args.params)
+    object_types: Any = check_regex_or_template(params, "object_types")
+    language: str = check_language(params)
+    zoom: float = check_zoom(params)
 
     # Filter selecting every page object is a no-op: skip content enumeration (fast for heavy pages)
     if selects_all_page_objects(object_types):
-        ocr_file(args.input, args.output, args.name, args.key, args.lang, args.zoom, args.password)
+        ocr_file(args.input, args.output, args.name, args.key, language, zoom, args.password)
     elif isinstance(object_types, str):
-        ocr_content_file(
-            args.input, args.output, args.name, args.key, args.lang, args.zoom, object_types, args.password
-        )
+        ocr_content_file(args.input, args.output, args.name, args.key, language, zoom, object_types, args.password)
     else:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json") as template_file:
             with open(template_file.name, "w", encoding="utf-8") as template_file_write:
@@ -293,8 +315,8 @@ def run_ocr_subcommand(args) -> None:
                 args.output,
                 args.name,
                 args.key,
-                args.lang,
-                args.zoom,
+                language,
+                zoom,
                 Path(template_file.name),
                 args.password,
             )
@@ -372,7 +394,7 @@ def main() -> None:  # noqa: D103
     )
     set_arguments(
         ocr_subparser,
-        ["name", "key", "input", "output", "password", "lang", "zoom", "params"],
+        ["name", "key", "input", "output", "password", "params"],
         True,
         "The output PDF file",
     )

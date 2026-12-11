@@ -30,7 +30,7 @@ docker run --rm -v "$(pwd)":/data -w /data pdfix/ocr-tesseract:latest <command> 
 
 ## Commands
 
-- `ocr`: OCR a PDF page-by-page and place an invisible text Form XObject per page (PDF → PDF). With `--params`, only filtered page content is OCR-ed.
+- `ocr`: OCR a PDF page-by-page and place an invisible text Form XObject per page (PDF → PDF). `--params` selects the page content, language and zoom.
 
 ## Arguments
 
@@ -41,7 +41,6 @@ docker run --rm -v "$(pwd)":/data -w /data pdfix/ocr-tesseract:latest <command> 
 | `--input`, `-i` | yes | Path to an existing `.pdf` file | Input PDF |
 | `--output`, `-o` | yes | Path for the output `.pdf` file | Output PDF |
 | `--password` | no | String (default: empty) | Password to open a password-protected PDF |
-| `--lang` | no | Tesseract language code (e.g. `eng`), several joined by `+` (e.g. `slk+eng`); empty uses the document language, or English when the PDF has none | OCR language |
 | `--name` | no | String (PDFix account license name) | PDFix license name |
 | `--key` | no | String (PDFix account license key) | PDFix license key |
 
@@ -51,12 +50,27 @@ Uses the [Common](#common) arguments, plus:
 
 | Option | Required | Type / expected value | Description |
 |---|:---:|---|---|
-| `--zoom` | no | Float from 1.0 to 4.0 (default **2.0**) | Zoom level used to render pages for OCR |
-| `--params` | no | Path to a `.json` file | Object filter parameters (see [Params JSON](#params-json)); without it all page content except existing text is OCR-ed |
+| `--params` | yes | Path to a `.json` file | Objects, language and zoom (see [Params JSON](#params-json)) |
 
 ## Params JSON
 
-`--params` is a JSON array of parameter objects with at least `name` and `value`. `object_types` is an ECMAScript regex matching page object types (`pds_text`, `pds_path`, `pds_image`, `pds_shading`, `pds_form`; e.g. `"^pds_image$"`, or `".*"` for all), or a template `object_update` object. Default is `".*"`.
+`--params` is a JSON array of parameter objects, as PDFix Desktop writes it. Each object has at least `name` and `value`; all params are required.
+
+| Name | Value (PDFix Desktop default) | Description |
+|---|---|---|
+| `object_types` | ECMAScript regex of page object types (`pds_text`, `pds_path`, `pds_image`, `pds_shading`, `pds_form`; e.g. `"^pds_image$"`), or a template `object_update` object (`.*`) | Page objects to OCR |
+| `language` | Tesseract language code (e.g. `eng`), several joined by `+` (e.g. `slk+eng`); empty uses the document language, or English when the PDF has none (`eng`) | OCR language |
+| `zoom` | Number or text, range **1.0–4.0** (`2.0`) | Zoom level used to render pages for OCR |
+
+Example (`examples/params.json` without the Desktop-only fields) — all page content except existing text, English:
+
+```json
+[
+    {"name": "object_types", "value": ".*"},
+    {"name": "language", "value": "eng"},
+    {"name": "zoom", "value": "2.0"}
+]
+```
 
 Only the selected objects are rendered for OCR. When the filter selects every page object type (e.g. `".*"`, or a template with a single `$if` rule listing all types in `param` and no other condition), the whole page is OCR-ed except text that is already in the document, so text is not duplicated. A page with text only is skipped. To OCR existing text too, select it explicitly (e.g. `"pds_text"`).
 
@@ -72,11 +86,11 @@ A PDF whose text is broken (copied text is garbled because the font has no or wr
 OCR-ed with `"pds_text"`: only the existing text is rendered and recognized, and the recognized text is
 added as invisible text next to the broken one (the broken text stays in the document).
 
-See `examples/params_content_template.json` and `examples/first_page_image_content_template.json` (first-page images; load into Desktop params).
+See `examples/params.json`, `examples/params_content_images_all.json`, `examples/params_content_template.json` and `examples/first_page_image_content_template.json` (first-page images; load into Desktop params).
 
 ## How it works
 
-- Every page (or only the selected objects) is rendered at `--zoom` into `ocr_page_<n>.jpg` in the working
+- Every page (or only the selected objects) is rendered at `zoom` into `ocr_page_<n>.jpg` in the working
   folder, recognized by Tesseract and the image is deleted. The recognized text is added to the page as
   invisible text, so the page looks the same and its text can be searched, selected and read.
 - The recognized text is **not tagged**. Run OCR before tagging (autotagging) the document; in an already
@@ -116,7 +130,7 @@ OCR a scanned PDF:
 ```bash
 docker run --rm -v "$(pwd)":/data -w /data pdfix/ocr-tesseract:latest \
   ocr --name "${LICENSE_NAME}" --key "${LICENSE_KEY}" \
-  -i /data/scanned.pdf -o /data/ocr.pdf --lang eng
+  -i /data/scanned.pdf -o /data/ocr.pdf --params /data/params.json
 ```
 
 OCR filtered page content:
@@ -124,8 +138,7 @@ OCR filtered page content:
 ```bash
 docker run --rm -v "$(pwd)":/data -w /data pdfix/ocr-tesseract:latest \
   ocr --name "${LICENSE_NAME}" --key "${LICENSE_KEY}" \
-  -i /data/input.pdf -o /data/output.pdf --lang eng \
-  --params /data/params_content.json
+  -i /data/input.pdf -o /data/output.pdf --params /data/params_content.json
 ```
 
 ## Help & support
